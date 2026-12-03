@@ -12,7 +12,19 @@ func signedLink(key, url string) (string, error) {
 }
 ```
 
-Import `github.com/spatie/url-signer-go` and `time`. The link is valid for 30 seconds. `Sign` accepts the same configuration callbacks as `New`. Keep `New` for a reusable signer and call `signer.Validate(signedURL)` to validate links. URLs signed by the PHP package can be validated in Go, and vice versa, with the [shared-link settings](docs/usage.md#url-normalization-and-shared-links).
+Import `github.com/spatie/url-signer-go` and `time`. The generated URL will be valid for 30 seconds and looks like `https://myapp.com?expires=xxxx&signature=xxxx`.
+
+Imagine mailing this URL out to the users of your application. When a user clicks on a signed URL your application can validate it with:
+
+```go
+func validLink(key, signedURL string) (bool, error) {
+    signer, err := urlsigner.New(key)
+    if err != nil {
+        return false, err
+    }
+    return signer.Validate(signedURL), nil
+}
+```
 
 ## Support us
 
@@ -32,9 +44,19 @@ go get github.com/spatie/url-signer-go@v0.1.1
 
 ## Usage
 
-A signer can sign URLs and validate signed URLs. A secret key is used to generate signatures. `New` uses HMAC-SHA256 by default.
+A signer can sign URLs and validate signed URLs. A secret key is used to generate signatures.
 
-Use `urlsigner.Sign(key, url, 30*time.Second, configure...)` for a one-call signature. A reusable signer has `Sign(url, lifetime)` and `SignUntil(url, expiration)` methods, and `Validate(url)` returns a boolean. Both construction paths support custom query parameter names, signature functions and clocks. Reusable signers also support per-call key overrides.
+### Generating URLs
+
+Use `urlsigner.Sign` with a `time.Duration`, as shown above. For an expiration date, create a signer with `urlsigner.New(key)` and call `SignUntil(url, expiration)` with a `time.Time`.
+
+### Validating URLs
+
+To validate a signed URL, simply call the `Validate` method on your signer. This will return a boolean.
+
+## Writing custom signers
+
+This package provides a signer that uses SHA256 to generate signatures. You can create your own signer by supplying `Config.Signature` in a callback passed to `New` or `Sign`.
 
 See the [documentation](https://spatie.be/docs/url-signer-go/v1/introduction).
 
