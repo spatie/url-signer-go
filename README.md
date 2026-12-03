@@ -7,21 +7,16 @@
 This package can create URLs with a limited lifetime. This is done by adding an expiration date and a signature to the URL.
 
 ```go
-signer, err := urlsigner.New("randomkey")
-if err != nil {
-    return err
+func signedLink(key, url string) (string, error) {
+    signer, err := urlsigner.New(key)
+    if err != nil {
+        return "", err
+    }
+    return signer.Sign(url, 30*time.Second)
 }
-
-signedURL, err := signer.Sign("https://myapp.com", 30*time.Second)
-if err != nil {
-    return err
-}
-
-// The generated URL will be valid for 30 seconds.
-valid := signer.Validate(signedURL)
 ```
 
-Use `github.com/spatie/url-signer-go` as the import path. URLs signed by the PHP package can be validated in Go, and vice versa, with the [shared-link settings](docs/usage.md#url-normalization-and-shared-links).
+Import `github.com/spatie/url-signer-go` and `time`. The link is valid for 30 seconds. Use `signer.Validate(signedURL)` to validate it with the same signer. URLs signed by the PHP package can be validated in Go, and vice versa, with the [shared-link settings](docs/usage.md#url-normalization-and-shared-links).
 
 ## Support us
 
