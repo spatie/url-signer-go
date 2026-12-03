@@ -12,6 +12,37 @@ import (
 	"github.com/spatie/url-signer-go"
 )
 
+func TestSign(t *testing.T) {
+	signed, err := urlsigner.Sign("secret", "https://example.com?x=1", 1500*time.Millisecond, func(c *urlsigner.Config) {
+		c.Now = func() time.Time { return time.Unix(100, 0) }
+		c.ExpiresParameter = "until"
+		c.SignatureParameter = "hash"
+	}, func(c *urlsigner.Config) {
+		c.Signature = func(raw, expiration, key string) string { return raw + ":" + expiration + ":" + key }
+	})
+	want := "https://example.com?x=1&until=101&hash=https%3A%2F%2Fexample.com%3Fx%3D1%3A101%3Asecret"
+	if err != nil || signed != want {
+		t.Fatalf("signed URL = %q, %v", signed, err)
+	}
+	if _, err := urlsigner.Sign("", "url", time.Second); !errors.Is(err, urlsigner.ErrInvalidSignatureKey) {
+		t.Fatal(err)
+	}
+	if _, err := urlsigner.Sign("secret", "url", time.Second, func(c *urlsigner.Config) { c.Signature = nil }); !errors.Is(err, urlsigner.ErrInvalidConfig) {
+		t.Fatal(err)
+	}
+	if _, err := urlsigner.Sign("secret", "url", -time.Nanosecond); !errors.Is(err, urlsigner.ErrInvalidExpiration) {
+		t.Fatal(err)
+	}
+	signed, err = urlsigner.Sign("secret", "https://example.com", time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := urlsigner.New("secret")
+	if err != nil || !signer.Validate(signed) {
+		t.Fatalf("default signature = %q, %v", signed, err)
+	}
+}
+
 func TestExpirationAndKeys(t *testing.T) {
 	now := int64(1700000000)
 	s, err := urlsigner.New("secret", func(c *urlsigner.Config) { c.Now = func() time.Time { return time.Unix(now, 0) } })

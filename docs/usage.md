@@ -27,10 +27,23 @@ func tenDayLink(signer *urlsigner.Signer, url string) (string, error) {
 Use `Sign` with a `time.Duration` for a relative lifetime. Unlike PHP's integer argument, a Go duration makes the unit explicit.
 
 ```go
-func shortLink(signer *urlsigner.Signer, url string) (string, error) {
-    return signer.Sign(url, 30*time.Second)
+func shortLink(key, url string) (string, error) {
+    return urlsigner.Sign(key, url, 30*time.Second)
 }
 ```
+
+The package-level `Sign(key, url, lifetime, configure...)` combines `New` and the `Sign` method. Configuration callbacks can customize the clock, signature function and query parameter names:
+
+```go
+func customLink(key, url string) (string, error) {
+    return urlsigner.Sign(key, url, time.Minute, func(c *urlsigner.Config) {
+        c.ExpiresParameter = "until"
+        c.SignatureParameter = "hash"
+    })
+}
+```
+
+Keep `New` when you need to reuse a signer, validate links, use absolute expiration dates or override keys per call. Those methods remain unchanged.
 
 Expirations have whole-second precision. Subsecond durations are truncated. Negative durations, past absolute expirations and timestamp overflow return `ErrInvalidExpiration`. Zero seconds is allowed. An empty default key returns `ErrInvalidSignatureKey`. Errors can be checked with `errors.Is`.
 

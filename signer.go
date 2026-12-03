@@ -72,6 +72,16 @@ func New(key string, configure ...func(*Config)) (*Signer, error) {
 	return &Signer{key: key, config: config}, nil
 }
 
+// Sign configures a signer and signs a URL for lifetime.
+// Use New to reuse a signer for signing and validation.
+func Sign(key, url string, lifetime time.Duration, configure ...func(*Config)) (string, error) {
+	signer, err := New(key, configure...)
+	if err != nil {
+		return "", err
+	}
+	return signer.Sign(url, lifetime)
+}
+
 // Sign signs a URL for lifetime. Durations are truncated to whole seconds.
 // Zero is allowed. Negative durations return ErrInvalidExpiration.
 func (s *Signer) Sign(url string, lifetime time.Duration) (string, error) {

@@ -8,15 +8,11 @@ This package can create URLs with a limited lifetime. This is done by adding an 
 
 ```go
 func signedLink(key, url string) (string, error) {
-    signer, err := urlsigner.New(key)
-    if err != nil {
-        return "", err
-    }
-    return signer.Sign(url, 30*time.Second)
+    return urlsigner.Sign(key, url, 30*time.Second)
 }
 ```
 
-Import `github.com/spatie/url-signer-go` and `time`. The link is valid for 30 seconds. Use `signer.Validate(signedURL)` to validate it with the same signer. URLs signed by the PHP package can be validated in Go, and vice versa, with the [shared-link settings](docs/usage.md#url-normalization-and-shared-links).
+Import `github.com/spatie/url-signer-go` and `time`. The link is valid for 30 seconds. `Sign` accepts the same configuration callbacks as `New`. Keep `New` for a reusable signer and call `signer.Validate(signedURL)` to validate links. URLs signed by the PHP package can be validated in Go, and vice versa, with the [shared-link settings](docs/usage.md#url-normalization-and-shared-links).
 
 ## Support us
 
@@ -31,14 +27,14 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 Requires Go 1.27 or newer.
 
 ```sh
-go get github.com/spatie/url-signer-go@v0.1.0
+go get github.com/spatie/url-signer-go@v0.1.1
 ```
 
 ## Usage
 
 A signer can sign URLs and validate signed URLs. A secret key is used to generate signatures. `New` uses HMAC-SHA256 by default.
 
-Use `Sign(url, 30*time.Second)` for a lifetime or `SignUntil(url, time.Time)` for an expiration date. `Validate(url)` returns a boolean. You can customize query parameter names, override the key per call and provide your own signature function.
+Use `urlsigner.Sign(key, url, 30*time.Second, configure...)` for a one-call signature. A reusable signer has `Sign(url, lifetime)` and `SignUntil(url, expiration)` methods, and `Validate(url)` returns a boolean. Both construction paths support custom query parameter names, signature functions and clocks. Reusable signers also support per-call key overrides.
 
 See the [documentation](https://spatie.be/docs/url-signer-go/v1/introduction).
 
